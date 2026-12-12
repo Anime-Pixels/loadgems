@@ -1,0 +1,200 @@
+
+--==================================================
+-- ANIME PIXEL LEGENDS
+-- VISUAL GEMS V4.1
+-- DUAL GEM EDITION
+-- BLUE: +10,000 PER SECOND
+-- PINK: +100 PER SECOND
+-- 100 BILLION TARGET EACH
+-- CLIENT-SIDE VISUAL ONLY
+--==================================================
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+
+local GemsFolder = Player.PlayerGui
+    :WaitForChild("RollBrawl")
+    :WaitForChild("HUD")
+    :WaitForChild("Gems")
+
+--==================================================
+-- SETTINGS
+--==================================================
+
+local BLUE_SPEED = 10000
+local PINK_SPEED = 100
+
+local BLUE_TARGET = 100000000000
+local PINK_TARGET = 100000000000
+
+--==================================================
+-- LABELS
+--==================================================
+
+local BlueLabel = GemsFolder
+    :WaitForChild("BlueGems")
+    :WaitForChild("Label")
+
+local PinkLabel = GemsFolder
+    :WaitForChild("PaidGems")
+    :WaitForChild("Label")
+
+--==================================================
+-- CLEANUP PREVIOUS VERSION
+--==================================================
+
+if getgenv and getgenv().APL_GEMS_STOP then
+    getgenv().APL_GEMS_STOP()
+end
+
+--==================================================
+-- NUMBER FORMATTER
+--==================================================
+
+local function FormatNumber(number)
+    local s = tostring(math.floor(number))
+
+    while true do
+        local result, count = s:gsub(
+            "^(-?%d+)(%d%d%d)",
+            "%1,%2"
+        )
+
+        s = result
+
+        if count == 0 then
+            break
+        end
+    end
+
+    return s
+end
+
+--==================================================
+-- READ CURRENT VALUES
+--==================================================
+
+local function ReadNumber(label)
+    local raw = label.Text:gsub(",", "")
+    return tonumber(raw) or 0
+end
+
+local blueCurrent = ReadNumber(BlueLabel)
+local pinkCurrent = ReadNumber(PinkLabel)
+
+--==================================================
+-- STATE
+--==================================================
+
+local running = true
+
+local blueFraction = 0
+local pinkFraction = 0
+
+local lastUpdate = os.clock()
+
+--==================================================
+-- STOP FUNCTION
+--==================================================
+
+local function Stop()
+    running = false
+
+    print("[APL GEMS] STOPPED")
+    print("[BLUE] " .. FormatNumber(blueCurrent))
+    print("[PINK] " .. FormatNumber(pinkCurrent))
+end
+
+if getgenv then
+    getgenv().APL_GEMS_STOP = Stop
+end
+
+--==================================================
+-- INITIAL DISPLAY
+--==================================================
+
+BlueLabel.Text = FormatNumber(blueCurrent)
+PinkLabel.Text = FormatNumber(pinkCurrent)
+
+print("================================")
+print("[APL GEMS V4.1] ACTIVATED")
+print("[BLUE] +10,000 / SECOND")
+print("[PINK] +100 / SECOND")
+print("[BLUE TARGET] 100 BILLION")
+print("[PINK TARGET] 100 BILLION")
+print("[APL GEMS] VISUAL ONLY")
+print("================================")
+
+--==================================================
+-- DUAL GEM INCREASE LOOP
+--==================================================
+
+task.spawn(function()
+
+    while running do
+
+        task.wait(0.05)
+
+        if not running then
+            break
+        end
+
+        local now = os.clock()
+        local delta = now - lastUpdate
+        lastUpdate = now
+
+        -- BLUE GEM PROGRESSION
+        if blueCurrent < BLUE_TARGET then
+
+            blueFraction = blueFraction
+                + (BLUE_SPEED * delta)
+
+            local blueIncrease = math.floor(blueFraction)
+
+            if blueIncrease > 0 then
+
+                blueFraction = blueFraction - blueIncrease
+
+                blueCurrent = math.min(
+                    blueCurrent + blueIncrease,
+                    BLUE_TARGET
+                )
+
+                BlueLabel.Text = FormatNumber(blueCurrent)
+            end
+        end
+
+        -- PINK GEM PROGRESSION
+        if pinkCurrent < PINK_TARGET then
+
+            pinkFraction = pinkFraction
+                + (PINK_SPEED * delta)
+
+            local pinkIncrease = math.floor(pinkFraction)
+
+            if pinkIncrease > 0 then
+
+                pinkFraction = pinkFraction - pinkIncrease
+
+                pinkCurrent = math.min(
+                    pinkCurrent + pinkIncrease,
+                    PINK_TARGET
+                )
+
+                PinkLabel.Text = FormatNumber(pinkCurrent)
+            end
+        end
+
+        -- BOTH TARGETS REACHED
+        if blueCurrent >= BLUE_TARGET
+        and pinkCurrent >= PINK_TARGET then
+
+            running = false
+
+            print("[APL GEMS] BOTH TARGETS REACHED!")
+            print("[APL GEMS] DUAL GEM COMPLETE!")
+
+            break
+        end
+    end
+end)
