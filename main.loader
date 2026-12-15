@@ -1,200 +1,504 @@
 
---==================================================
--- ANIME PIXEL LEGENDS
--- VISUAL GEMS V4.1
--- DUAL GEM EDITION
--- BLUE: +10,000 PER SECOND
--- PINK: +100 PER SECOND
--- 100 BILLION TARGET EACH
+--========================================================
+-- MAX LUCK ANIME PIXEL V4.4
+-- ULTIMATE PIXEL GOLD LOADING SCREEN
+-- 1% START + 97% QUICK LOAD + 60 SECOND FINALIZATION
+-- VOLT EXECUTOR
 -- CLIENT-SIDE VISUAL ONLY
---==================================================
+--========================================================
 
 local Players = game:GetService("Players")
-local Player = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
-local GemsFolder = Player.PlayerGui
-    :WaitForChild("RollBrawl")
-    :WaitForChild("HUD")
-    :WaitForChild("Gems")
+local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
---==================================================
--- SETTINGS
---==================================================
+local Old = PlayerGui:FindFirstChild("PixelLoadingUI")
+if Old then Old:Destroy() end
 
-local BLUE_SPEED = 10000
-local PINK_SPEED = 100
+--========================================================
+-- CONFIGURATION
+--========================================================
 
-local BLUE_TARGET = 100000000000
-local PINK_TARGET = 100000000000
+local GOLD = Color3.fromRGB(255, 205, 35)
+local GOLD_LIGHT = Color3.fromRGB(255, 232, 120)
+local GOLD_DARK = Color3.fromRGB(145, 100, 15)
 
---==================================================
--- LABELS
---==================================================
+local BLACK = Color3.fromRGB(5, 5, 7)
+local PANEL = Color3.fromRGB(14, 14, 17)
+local WHITE = Color3.fromRGB(245, 245, 245)
+local GRAY = Color3.fromRGB(135, 135, 145)
 
-local BlueLabel = GemsFolder
-    :WaitForChild("BlueGems")
-    :WaitForChild("Label")
+local TOTAL_BLOCKS = 30
+local QUICK_DURATION = 2
+local FINAL_DURATION = 60
 
-local PinkLabel = GemsFolder
-    :WaitForChild("PaidGems")
-    :WaitForChild("Label")
+--========================================================
+-- GUI SETUP
+--========================================================
 
---==================================================
--- CLEANUP PREVIOUS VERSION
---==================================================
+local Screen = Instance.new("ScreenGui")
+Screen.Name = "PixelLoadingUI"
+Screen.IgnoreGuiInset = true
+Screen.ResetOnSpawn = false
+Screen.DisplayOrder = 999999
+Screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Screen.Parent = PlayerGui
 
-if getgenv and getgenv().APL_GEMS_STOP then
-    getgenv().APL_GEMS_STOP()
+-- BACKGROUND
+local Background = Instance.new("Frame")
+Background.Size = UDim2.fromScale(1, 1)
+Background.BackgroundColor3 = BLACK
+Background.BackgroundTransparency = 0.08
+Background.BorderSizePixel = 0
+Background.Parent = Screen
+
+--========================================================
+-- PIXEL BACKGROUND DECORATIONS
+--========================================================
+
+local Decorations = {}
+
+for i = 1, 35 do
+    local Pixel = Instance.new("Frame")
+    Pixel.Size = UDim2.fromOffset(
+        math.random(3, 7),
+        math.random(3, 7)
+    )
+
+    Pixel.Position = UDim2.fromScale(
+        math.random(),
+        math.random()
+    )
+
+    Pixel.BackgroundColor3 = GOLD
+    Pixel.BackgroundTransparency = math.random(85, 96) / 100
+    Pixel.BorderSizePixel = 0
+    Pixel.Parent = Background
+
+    table.insert(Decorations, Pixel)
 end
 
---==================================================
--- NUMBER FORMATTER
---==================================================
+--========================================================
+-- MAIN PANEL
+--========================================================
 
-local function FormatNumber(number)
-    local s = tostring(math.floor(number))
+local Main = Instance.new("Frame")
+Main.Name = "MainPanel"
+Main.Size = UDim2.new(0, 450, 0, 205)
+Main.Position = UDim2.new(0.5, -225, 0.5, -102)
+Main.BackgroundColor3 = PANEL
+Main.BorderSizePixel = 0
+Main.Parent = Background
 
-    while true do
-        local result, count = s:gsub(
-            "^(-?%d+)(%d%d%d)",
-            "%1,%2"
-        )
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = GOLD
+MainStroke.Thickness = 2
+MainStroke.Parent = Main
 
-        s = result
+local MainScale = Instance.new("UIScale")
+MainScale.Scale = 0.9
+MainScale.Parent = Main
 
-        if count == 0 then
-            break
-        end
+--========================================================
+-- CORNER PIXEL DECORATIONS
+--========================================================
+
+local function CreateCorner(x, y)
+    local Holder = Instance.new("Frame")
+    Holder.Size = UDim2.fromOffset(20, 20)
+    Holder.Position = UDim2.new(
+        x, x == 0 and 0 or -20,
+        y, y == 0 and 0 or -20
+    )
+    Holder.BackgroundTransparency = 1
+    Holder.Parent = Main
+
+    local Line1 = Instance.new("Frame")
+    Line1.Size = UDim2.fromOffset(20, 4)
+    Line1.BackgroundColor3 = GOLD
+    Line1.BorderSizePixel = 0
+    Line1.Parent = Holder
+
+    local Line2 = Instance.new("Frame")
+    Line2.Size = UDim2.fromOffset(4, 20)
+    Line2.BackgroundColor3 = GOLD
+    Line2.BorderSizePixel = 0
+    Line2.Parent = Holder
+
+    if x == 1 then
+        Line1.Position = UDim2.new(1, -20, 0, 0)
     end
 
-    return s
+    if y == 1 then
+        Line2.Position = UDim2.new(0, 0, 1, -20)
+    end
+
+    if x == 1 and y == 1 then
+        Line2.Position = UDim2.new(1, -4, 1, -20)
+    end
 end
 
---==================================================
--- READ CURRENT VALUES
---==================================================
+CreateCorner(0, 0)
+CreateCorner(1, 0)
+CreateCorner(0, 1)
+CreateCorner(1, 1)
 
-local function ReadNumber(label)
-    local raw = label.Text:gsub(",", "")
-    return tonumber(raw) or 0
+--========================================================
+-- TOP ACCENT
+--========================================================
+
+local TopLine = Instance.new("Frame")
+TopLine.Size = UDim2.new(1, 0, 0, 4)
+TopLine.BackgroundColor3 = GOLD
+TopLine.BorderSizePixel = 0
+TopLine.Parent = Main
+
+--========================================================
+-- BRANDING
+--========================================================
+
+local Logo = Instance.new("TextLabel")
+Logo.Size = UDim2.new(1, -40, 0, 35)
+Logo.Position = UDim2.fromOffset(20, 17)
+Logo.BackgroundTransparency = 1
+Logo.Text = "MAX LUCK ANIME PIXEL"
+Logo.TextColor3 = GOLD
+Logo.Font = Enum.Font.Arcade
+Logo.TextSize = 19
+Logo.TextXAlignment = Enum.TextXAlignment.Left
+Logo.Parent = Main
+
+local Edition = Instance.new("TextLabel")
+Edition.Size = UDim2.new(1, -40, 0, 17)
+Edition.Position = UDim2.fromOffset(21, 52)
+Edition.BackgroundTransparency = 1
+Edition.Text = "ULTIMATE PIXEL GOLD EDITION"
+Edition.TextColor3 = GRAY
+Edition.Font = Enum.Font.Code
+Edition.TextSize = 11
+Edition.TextXAlignment = Enum.TextXAlignment.Left
+Edition.Parent = Main
+
+local Version = Instance.new("TextLabel")
+Version.Size = UDim2.fromOffset(65, 20)
+Version.Position = UDim2.new(1, -85, 0, 25)
+Version.BackgroundTransparency = 1
+Version.Text = "V4.4"
+Version.TextColor3 = WHITE
+Version.Font = Enum.Font.Code
+Version.TextSize = 13
+Version.TextXAlignment = Enum.TextXAlignment.Right
+Version.Parent = Main
+
+--========================================================
+-- DIVIDER
+--========================================================
+
+local Divider = Instance.new("Frame")
+Divider.Size = UDim2.new(1, -40, 0, 1)
+Divider.Position = UDim2.fromOffset(20, 78)
+Divider.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
+Divider.BorderSizePixel = 0
+Divider.Parent = Main
+
+--========================================================
+-- STATUS
+--========================================================
+
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, -110, 0, 23)
+Status.Position = UDim2.fromOffset(21, 89)
+Status.BackgroundTransparency = 1
+Status.Text = "INITIALIZING SYSTEM"
+Status.TextColor3 = WHITE
+Status.Font = Enum.Font.Code
+Status.TextSize = 12
+Status.TextXAlignment = Enum.TextXAlignment.Left
+Status.Parent = Main
+
+local Percent = Instance.new("TextLabel")
+Percent.Size = UDim2.fromOffset(80, 23)
+Percent.Position = UDim2.new(1, -100, 0, 89)
+Percent.BackgroundTransparency = 1
+Percent.Text = "1%"
+Percent.TextColor3 = GOLD
+Percent.Font = Enum.Font.Arcade
+Percent.TextSize = 15
+Percent.TextXAlignment = Enum.TextXAlignment.Right
+Percent.Parent = Main
+
+--========================================================
+-- LOADING BAR
+--========================================================
+
+local BarBack = Instance.new("Frame")
+BarBack.Size = UDim2.new(1, -40, 0, 28)
+BarBack.Position = UDim2.fromOffset(20, 119)
+BarBack.BackgroundColor3 = BLACK
+BarBack.BorderColor3 = GOLD_DARK
+BarBack.BorderSizePixel = 2
+BarBack.ClipsDescendants = true
+BarBack.Parent = Main
+
+local Blocks = {}
+
+for i = 1, TOTAL_BLOCKS do
+    local Block = Instance.new("Frame")
+    Block.Name = "Pixel_" .. i
+
+    Block.Size = UDim2.new(
+        1 / TOTAL_BLOCKS,
+        -3,
+        1,
+        -6
+    )
+
+    Block.Position = UDim2.new(
+        (i - 1) / TOTAL_BLOCKS,
+        2,
+        0,
+        3
+    )
+
+    Block.BackgroundColor3 = GOLD
+    Block.BorderSizePixel = 0
+    Block.Visible = false
+    Block.Parent = BarBack
+
+    Blocks[i] = Block
 end
 
-local blueCurrent = ReadNumber(BlueLabel)
-local pinkCurrent = ReadNumber(PinkLabel)
+--========================================================
+-- FOOTER
+--========================================================
 
---==================================================
--- STATE
---==================================================
+local Footer = Instance.new("TextLabel")
+Footer.Size = UDim2.new(1, -40, 0, 18)
+Footer.Position = UDim2.fromOffset(20, 158)
+Footer.BackgroundTransparency = 1
+Footer.Text = "SYSTEM STATUS: INITIALIZING"
+Footer.TextColor3 = GRAY
+Footer.Font = Enum.Font.Code
+Footer.TextSize = 10
+Footer.TextXAlignment = Enum.TextXAlignment.Left
+Footer.Parent = Main
 
-local running = true
+local FooterRight = Instance.new("TextLabel")
+FooterRight.Size = UDim2.fromOffset(110, 18)
+FooterRight.Position = UDim2.new(1, -130, 0, 158)
+FooterRight.BackgroundTransparency = 1
+FooterRight.Text = "PIXEL ENGINE"
+FooterRight.TextColor3 = GOLD_DARK
+FooterRight.Font = Enum.Font.Code
+FooterRight.TextSize = 10
+FooterRight.TextXAlignment = Enum.TextXAlignment.Right
+FooterRight.Parent = Main
 
-local blueFraction = 0
-local pinkFraction = 0
+--========================================================
+-- ENTRANCE ANIMATION
+--========================================================
 
-local lastUpdate = os.clock()
+MainScale.Scale = 0.85
+Main.BackgroundTransparency = 1
+MainStroke.Transparency = 1
 
---==================================================
--- STOP FUNCTION
---==================================================
+TweenService:Create(
+    MainScale,
+    TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+    {Scale = 1}
+):Play()
 
-local function Stop()
-    running = false
+TweenService:Create(
+    Main,
+    TweenInfo.new(0.35),
+    {BackgroundTransparency = 0}
+):Play()
 
-    print("[APL GEMS] STOPPED")
-    print("[BLUE] " .. FormatNumber(blueCurrent))
-    print("[PINK] " .. FormatNumber(pinkCurrent))
-end
+TweenService:Create(
+    MainStroke,
+    TweenInfo.new(0.4),
+    {Transparency = 0}
+):Play()
 
-if getgenv then
-    getgenv().APL_GEMS_STOP = Stop
-end
+--========================================================
+-- BORDER PULSE + PIXEL ANIMATION
+--========================================================
 
---==================================================
--- INITIAL DISPLAY
---==================================================
-
-BlueLabel.Text = FormatNumber(blueCurrent)
-PinkLabel.Text = FormatNumber(pinkCurrent)
-
-print("================================")
-print("[APL GEMS V4.1] ACTIVATED")
-print("[BLUE] +10,000 / SECOND")
-print("[PINK] +100 / SECOND")
-print("[BLUE TARGET] 100 BILLION")
-print("[PINK TARGET] 100 BILLION")
-print("[APL GEMS] VISUAL ONLY")
-print("================================")
-
---==================================================
--- DUAL GEM INCREASE LOOP
---==================================================
+local Running = true
 
 task.spawn(function()
+    local Pulse = 0
 
-    while running do
+    while Running and Screen.Parent do
+        Pulse += 0.05
 
-        task.wait(0.05)
+        MainStroke.Color = GOLD:Lerp(
+            GOLD_LIGHT,
+            (math.sin(Pulse * 2) + 1) / 2
+        )
 
-        if not running then
-            break
+        for i, Pixel in ipairs(Decorations) do
+            Pixel.BackgroundTransparency =
+                0.88 + (math.sin(Pulse + i) * 0.06)
         end
 
-        local now = os.clock()
-        local delta = now - lastUpdate
-        lastUpdate = now
-
-        -- BLUE GEM PROGRESSION
-        if blueCurrent < BLUE_TARGET then
-
-            blueFraction = blueFraction
-                + (BLUE_SPEED * delta)
-
-            local blueIncrease = math.floor(blueFraction)
-
-            if blueIncrease > 0 then
-
-                blueFraction = blueFraction - blueIncrease
-
-                blueCurrent = math.min(
-                    blueCurrent + blueIncrease,
-                    BLUE_TARGET
-                )
-
-                BlueLabel.Text = FormatNumber(blueCurrent)
-            end
-        end
-
-        -- PINK GEM PROGRESSION
-        if pinkCurrent < PINK_TARGET then
-
-            pinkFraction = pinkFraction
-                + (PINK_SPEED * delta)
-
-            local pinkIncrease = math.floor(pinkFraction)
-
-            if pinkIncrease > 0 then
-
-                pinkFraction = pinkFraction - pinkIncrease
-
-                pinkCurrent = math.min(
-                    pinkCurrent + pinkIncrease,
-                    PINK_TARGET
-                )
-
-                PinkLabel.Text = FormatNumber(pinkCurrent)
-            end
-        end
-
-        -- BOTH TARGETS REACHED
-        if blueCurrent >= BLUE_TARGET
-        and pinkCurrent >= PINK_TARGET then
-
-            running = false
-
-            print("[APL GEMS] BOTH TARGETS REACHED!")
-            print("[APL GEMS] DUAL GEM COMPLETE!")
-
-            break
-        end
+        RunService.Heartbeat:Wait()
     end
 end)
+
+--========================================================
+-- PHASE 1: START AT 1%
+--========================================================
+
+local Percentage = 1
+
+Percent.Text = "1%"
+Status.Text = "INITIALIZING SYSTEM"
+Footer.Text = "SYSTEM STATUS: INITIALIZING"
+
+for i = 1, TOTAL_BLOCKS do
+    Blocks[i].Visible = i == 1
+end
+
+task.wait(0.15)
+
+--========================================================
+-- PHASE 2: QUICK COUNT FROM 1% TO 97%
+--========================================================
+
+local QuickStart = os.clock()
+
+while true do
+    local Elapsed = os.clock() - QuickStart
+    local Progress = math.min(Elapsed / QUICK_DURATION, 1)
+
+    Percentage = 1 + (Progress * 96)
+
+    local DisplayPercent = math.floor(Percentage)
+
+    Percent.Text = DisplayPercent .. "%"
+
+    local Filled = math.max(
+        1,
+        math.floor((DisplayPercent / 100) * TOTAL_BLOCKS)
+    )
+
+    for i = 1, TOTAL_BLOCKS do
+        Blocks[i].Visible = i <= Filled
+    end
+
+    if DisplayPercent >= 40 then
+        Status.Text = "LOADING COMPONENTS"
+    elseif DisplayPercent >= 15 then
+        Status.Text = "PREPARING INTERFACE"
+    end
+
+    if Progress >= 1 then
+        break
+    end
+
+    RunService.Heartbeat:Wait()
+end
+
+-- LOCK AT 97%
+Percentage = 97
+Percent.Text = "97%"
+Status.Text = "FINALIZING SYSTEM"
+Footer.Text = "SYSTEM STATUS: PROCESSING"
+
+for i = 1, TOTAL_BLOCKS do
+    Blocks[i].Visible = i <= math.floor(TOTAL_BLOCKS * 0.97)
+end
+
+--========================================================
+-- PHASE 3: FINAL 3% TAKES 60 SECONDS
+--========================================================
+
+local FinalStart = os.clock()
+
+while true do
+    local Elapsed = os.clock() - FinalStart
+    local Progress = math.min(Elapsed / FINAL_DURATION, 1)
+
+    Percentage = 97 + (Progress * 3)
+
+    Percent.Text = math.floor(Percentage) .. "%"
+
+    if Percentage >= 100 then
+        for i = 1, TOTAL_BLOCKS do
+            Blocks[i].Visible = true
+        end
+        break
+    end
+
+    if Percentage >= 99 then
+        Status.Text = "ALMOST COMPLETE"
+    elseif Percentage >= 98 then
+        Status.Text = "VERIFYING COMPONENTS"
+    else
+        Status.Text = "FINALIZING SYSTEM"
+    end
+
+    RunService.Heartbeat:Wait()
+end
+
+--========================================================
+-- COMPLETED
+--========================================================
+
+Percent.Text = "100%"
+Status.Text = "SYSTEM READY"
+Footer.Text = "SYSTEM STATUS: ONLINE"
+Percent.TextColor3 = GOLD_LIGHT
+
+task.wait(0.8)
+
+--========================================================
+-- EXIT ANIMATION
+--========================================================
+
+Running = false
+
+local Fade = TweenInfo.new(
+    0.45,
+    Enum.EasingStyle.Quad,
+    Enum.EasingDirection.In
+)
+
+TweenService:Create(MainScale, Fade, {
+    Scale = 0.92
+}):Play()
+
+TweenService:Create(Main, Fade, {
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0.5, -225, 0.5, -112)
+}):Play()
+
+TweenService:Create(MainStroke, Fade, {
+    Transparency = 1
+}):Play()
+
+for _, Object in ipairs(Main:GetDescendants()) do
+    if Object:IsA("TextLabel") then
+        TweenService:Create(Object, Fade, {
+            TextTransparency = 1
+        }):Play()
+
+    elseif Object:IsA("Frame") then
+        TweenService:Create(Object, Fade, {
+            BackgroundTransparency = 1
+        }):Play()
+    end
+end
+
+TweenService:Create(Background, Fade, {
+    BackgroundTransparency = 1
+}):Play()
+
+task.wait(0.5)
+Screen:Destroy()
+
+--========================================================
+-- END MAX LUCK ANIME PIXEL V4.4
+--========================================================
